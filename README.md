@@ -1,93 +1,112 @@
-# Active Directory Home Lab (IT Support Demo)
-This project demonstrates a basic enterprise IT environment using Active Directory.
-It includes user management, organizational unit (OU) structure, Group Policy Objects (GPO), roaming profiles, and file sharing configuration.
-The lab simulates real-world IT support tasks such as user setup, permissions management, and troubleshooting.
+# Active Directory Home Lab | IT Support
 
-Lab Environment
-- Windows Server 2025 (Domain Controller)
-- Windows 11 Client (Domain Joined)
-- Active Directory Domain Services (AD DS)
-- VMware Workstation
+How does a new employee get the right shared drive when they sign in? I built a Windows domain in VMware Workstation to follow that process from account setup to the employee’s view in File Explorer.
 
-Key Features
-- Created Organizational Units (OU) for departments (IT, HR, etc.)
-- Managed users and security groups
-- Configured Group Policy (GPO) for drive mapping
-- Implemented file server with NTFS permissions
-- Set up roaming profiles
-- Distribution of notepad++ & chrome
+**Quick tour** · [Client result](#5-shared-drive-verification) · [Identity and groups](#1-identity-and-groups) · [Drive mapping](#3-drive-mapping-and-software-deployment)
 
-Simple Architecture Diagram
- <br>A  [Windows Server 2025 - DC] --> B  [Windows 11 Client 1]
- <br>A --> C  [Windows 11 Client 2]
- <br>A --> D  [File Server - Profiles$ / Shares]
+![Mapped department drive and visible folders in Windows File Explorer](https://github.com/louis00650/ActiveDirectory-Lab-ITSupport/blob/a172d3c5b20eb9daa6948085cd1686df79cfa1c3/BerryShareDrive.png)
 
+*The Windows 11 client shows the mapped drive for a lab user. The sections below trace the settings behind that result.*
 
-## Skills Demonstrated
-- Active Directory Administration
-- User and Group Management
-- NTFS Permissions
-- Share Permissions
-- Group Policy Management
-- Windows Networking
-- DNS Configuration
-- Troubleshooting
+## Lab environment
 
-## Part 1 - Organizational Hierarchy & Identity
+| Component | Role in the lab |
+| --- | --- |
+| Windows Server 2025 | Domain controller running Active Directory Domain Services for `HappySystem.local` |
+| Windows 11 | Domain-joined clients used to check the sign-in experience |
+| File shares | Department folders and roaming profile storage |
+| VMware Workstation | Virtual machines for the server and clients |
 
-![image alt](https://github.com/louis00650/ActiveDirectory-Lab-ITSupport/blob/a172d3c5b20eb9daa6948085cd1686df79cfa1c3/Computer.png) 
-<br>In this view of Active Directory Users and Computers (ADUC), I established a logical Organizational Unit (OU) structure for the HappySystem.local domain. By categorizing objects into dedicated OUs for Departments, Groups, and Computers, I created a framework that allows for precise Group Policy targeting and simplified administrative delegation.
+```mermaid
+flowchart LR
+    DC["Windows Server 2025 · AD DS"] -->|Sign-in and Group Policy| A["Windows 11 client 1"]
+    DC -->|Sign-in and Group Policy| B["Windows 11 client 2"]
+    A -->|Network access| F["File shares and profiles"]
+    B -->|Network access| F
+```
 
-![image alt](https://github.com/louis00650/ActiveDirectory-Lab-ITSupport/blob/a172d3c5b20eb9daa6948085cd1686df79cfa1c3/Group%26DistributionList.png) 
-<br>Here, I managed the distinction between Security Groups (used for assigning NTFS and Share permissions) and Distribution Lists (used for departmental communication). This demonstrates an understanding of Role-Based Access Control (RBAC), ensuring that users only receive the access levels required for their specific job functions.
+<details>
+<summary>View the virtual machines</summary>
 
-![image alt](https://github.com/louis00650/ActiveDirectory-Lab-ITSupport/blob/a172d3c5b20eb9daa6948085cd1686df79cfa1c3/Users_HRDDept.png) 
-![image alt](https://github.com/louis00650/ActiveDirectory-Lab-ITSupport/blob/a172d3c5b20eb9daa6948085cd1686df79cfa1c3/Users_ITDept_Sales.png)
-<br>These screenshots show the populated user accounts within their respective departmental OUs. Creating standardized user objects is the first step in centralizing identity management, allowing for automated provisioning of resources like email and home folders based on the user's location in the directory.
+![Windows Server and Windows 11 machines in VMware Workstation](https://github.com/louis00650/ActiveDirectory-Lab-ITSupport/blob/a172d3c5b20eb9daa6948085cd1686df79cfa1c3/VmMachine.png)
 
-## Part 2 - Security & Governance
+</details>
 
-![image alt](https://github.com/louis00650/ActiveDirectory-Lab-ITSupport/blob/a172d3c5b20eb9daa6948085cd1686df79cfa1c3/PasswordPolicy.png) 
-<br>Security starts with identity protection. I configured the Default Domain Password Policy to enforce modern security standards, including password complexity, a 180-day maximum age, and history enforcement. This ensures the environment is resilient against basic brute-force and credential-stuffing attacks.
+## 1. Identity and groups
 
-![image alt](https://github.com/louis00650/ActiveDirectory-Lab-ITSupport/blob/a172d3c5b20eb9daa6948085cd1686df79cfa1c3/DisableUSB.png) 
-<br>To mitigate the risk of data exfiltration and the introduction of unauthorized software via hardware, I implemented a Group Policy Object (GPO) to disable Removable Storage Access. This endpoint security measure restricts USB storage devices while still allowing essential peripherals like keyboards and mice.
+I organised computers, groups and departmental accounts into organisational units (OUs). The OU structure helped me choose where to link policies. I used security groups to assign access and kept distribution lists for departmental communication.
 
-![image alt](https://github.com/louis00650/ActiveDirectory-Lab-ITSupport/blob/a172d3c5b20eb9daa6948085cd1686df79cfa1c3/GroupPolicyOverview.png)
-<br>The Group Policy Management Console (GPMC) acts as the "brain" of the domain. This overview shows the various GPOs I’ve authored and linked to specific OUs. It highlights the centralized nature of Windows Administration—changing a single setting here updates security and configurations across every machine on the network instantly.
+<details>
+<summary>View the directory structure, groups and sample users</summary>
 
-## Part 3 - Automation & Resource Provisioning
+![Computers and departmental OUs in Active Directory Users and Computers](https://github.com/louis00650/ActiveDirectory-Lab-ITSupport/blob/a172d3c5b20eb9daa6948085cd1686df79cfa1c3/Computer.png)
 
-![image alt](https://github.com/louis00650/ActiveDirectory-Lab-ITSupport/blob/a172d3c5b20eb9daa6948085cd1686df79cfa1c3/MapShareDrive.png)  
-<br>To improve user productivity, I used Group Policy Preferences (GPP) to automatically map a shared network drive (Y:) upon login. This replaces the need for manual mapping or legacy login scripts, ensuring that every employee has immediate access to their team's data as soon as they sign in.
+![Security groups and distribution lists in the lab domain](https://github.com/louis00650/ActiveDirectory-Lab-ITSupport/blob/a172d3c5b20eb9daa6948085cd1686df79cfa1c3/Group%26DistributionList.png)
 
-![image alt](https://github.com/louis00650/ActiveDirectory-Lab-ITSupport/blob/a172d3c5b20eb9daa6948085cd1686df79cfa1c3/SoftwareInstallPolicy.png) 
-<br>This illustrates "Zero-Touch" deployment using GPO Software Installation. I configured the server to automatically push and install essential applications—such as Google Chrome and Notepad++—to all client workstations. This ensures a standardized software environment across the entire organization.
+![User objects in the HR department OU](https://github.com/louis00650/ActiveDirectory-Lab-ITSupport/blob/a172d3c5b20eb9daa6948085cd1686df79cfa1c3/Users_HRDDept.png)
 
-![image alt](https://github.com/louis00650/ActiveDirectory-Lab-ITSupport/blob/a172d3c5b20eb9daa6948085cd1686df79cfa1c3/VmMachine.png) 
-<br>This high-level view of the VMware Workstation environment shows the lab's infrastructure. It includes the Windows Server 2025 Domain Controller and Windows 11 client machines. Building this virtual network required configuring virtual switches and static IP addressing to ensure seamless communication between the server and its clients.
+![User objects for IT and Sales](https://github.com/louis00650/ActiveDirectory-Lab-ITSupport/blob/a172d3c5b20eb9daa6948085cd1686df79cfa1c3/Users_ITDept_Sales.png)
 
-## Part 4 - Data Mobility (Roaming Profiles)
+</details>
 
-![image alt](https://github.com/louis00650/ActiveDirectory-Lab-ITSupport/blob/a172d3c5b20eb9daa6948085cd1686df79cfa1c3/RoamingProfilesPolicy.png) 
-<br>I configured the User Profile Path policy to enable Roaming Profiles. This ensures that a user’s desktop, documents, and application settings "follow" them to any computer they log into within the domain, which is a critical feature for hot-desking or multi-office environments.
+## 2. Group Policy and security
 
-![image alt](https://github.com/louis00650/ActiveDirectory-Lab-ITSupport/blob/a172d3c5b20eb9daa6948085cd1686df79cfa1c3/ADRoamingProfile2.png) 
-![image alt](https://github.com/louis00650/ActiveDirectory-Lab-ITSupport/blob/a172d3c5b20eb9daa6948085cd1686df79cfa1c3/ADRoamingProfile3.png) 
-<br>These windows show the critical balance between Share Permissions and NTFS Permissions. By setting the share to "Everyone: Full Control" and using advanced NTFS permissions for "Authenticated Users," I created a secure root folder where the system can create individual user profiles while preventing users from accessing each other's private data.
+I configured password history, complexity and a 180-day maximum password age as lab settings. I also created a policy to restrict removable storage. To troubleshoot a missing setting, I would check the policy link and the target user or computer before testing again after policy refresh.
 
-![image alt](https://github.com/louis00650/ActiveDirectory-Lab-ITSupport/blob/a172d3c5b20eb9daa6948085cd1686df79cfa1c3/ADRoamingProfile1.png) 
-<br>This is the server-side verification of the roaming profile system. You can see the .V6 profile folders automatically generated by the system as users log in. This confirms that the synchronization between the Windows 11 clients and the Server 2025 storage is functioning
+<details>
+<summary>View the password settings, removable storage policy and policy links</summary>
 
-## Part 5 ShareDrive
+![Domain password history, maximum age and complexity settings](https://github.com/louis00650/ActiveDirectory-Lab-ITSupport/blob/a172d3c5b20eb9daa6948085cd1686df79cfa1c3/PasswordPolicy.png)
 
-![image alt](https://github.com/louis00650/ActiveDirectory-Lab-ITSupport/blob/a172d3c5b20eb9daa6948085cd1686df79cfa1c3/BerryShareDrive.png) 
-A client-side "Proof of Concept." This view from a user workstation confirms that the Mapped Drive is visible and that the user can only see and access the specific folders permitted by their group memberships.Access-based enumeration enabled to hide the folders that the user had no permission.
+![Removable storage access policy settings](https://github.com/louis00650/ActiveDirectory-Lab-ITSupport/blob/a172d3c5b20eb9daa6948085cd1686df79cfa1c3/DisableUSB.png)
 
-## What I Learned ?
-- How to design OU structure
-- How to apply GPOs safely
-- How NTFS inheritance works
-- How roaming profiles behave
-- How to secure file share
+![Group Policy objects and their links in the domain](https://github.com/louis00650/ActiveDirectory-Lab-ITSupport/blob/a172d3c5b20eb9daa6948085cd1686df79cfa1c3/GroupPolicyOverview.png)
 
+</details>
+
+## 3. Drive mapping and software deployment
+
+I used Group Policy Preferences to map the department share to **Y:** at sign-in. I also configured software installation policies for Google Chrome and Notepad++. The screenshots document the configuration. Verifying an installation on each client would require a separate check.
+
+![Group Policy Preferences drive mapping for Y:](https://github.com/louis00650/ActiveDirectory-Lab-ITSupport/blob/a172d3c5b20eb9daa6948085cd1686df79cfa1c3/MapShareDrive.png)
+
+<details>
+<summary>View the software installation policy</summary>
+
+![Application packages in the software installation policy](https://github.com/louis00650/ActiveDirectory-Lab-ITSupport/blob/a172d3c5b20eb9daa6948085cd1686df79cfa1c3/SoftwareInstallPolicy.png)
+
+</details>
+
+## 4. Roaming profiles
+
+I configured a network profile path and reviewed both share and NTFS permissions on the profile folder. After test sign-ins, I found `.V6` profile folders on the server. To verify that a change follows a user across computers, I would sign out of one client and check the same setting on the other.
+
+<details>
+<summary>View the profile path, permissions and server-side folders</summary>
+
+![Roaming user profile path policy](https://github.com/louis00650/ActiveDirectory-Lab-ITSupport/blob/a172d3c5b20eb9daa6948085cd1686df79cfa1c3/RoamingProfilesPolicy.png)
+
+![First permissions view for the profile share](https://github.com/louis00650/ActiveDirectory-Lab-ITSupport/blob/a172d3c5b20eb9daa6948085cd1686df79cfa1c3/ADRoamingProfile2.png)
+
+![Second permissions view for the profile folder](https://github.com/louis00650/ActiveDirectory-Lab-ITSupport/blob/a172d3c5b20eb9daa6948085cd1686df79cfa1c3/ADRoamingProfile3.png)
+
+![Server profile directory containing .V6 folders](https://github.com/louis00650/ActiveDirectory-Lab-ITSupport/blob/a172d3c5b20eb9daa6948085cd1686df79cfa1c3/ADRoamingProfile1.png)
+
+</details>
+
+## 5. Shared drive verification
+
+I signed in as a lab user and checked the [mapped drive in File Explorer](https://github.com/louis00650/ActiveDirectory-Lab-ITSupport/blob/a172d3c5b20eb9daa6948085cd1686df79cfa1c3/BerryShareDrive.png). I enabled access-based enumeration to hide folders the user could not access.
+
+For a support ticket, I would separate two questions.
+
+| Symptom | First checks |
+| --- | --- |
+| The drive is missing | Check the user’s OU, the drive mapping policy and whether the share path is reachable. |
+| The drive appears but a folder is inaccessible | Check security group membership and the effective share and NTFS permissions for the affected user. |
+
+## Key learning outcomes
+
+- Trace a sign-in issue from the user account through policy scope to the Windows client.
+- Distinguish drive visibility from permission to open a folder.
+- Record what the client and server each show before closing a support case.
